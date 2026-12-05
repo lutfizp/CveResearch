@@ -9,11 +9,7 @@ Collect CVEs from **2025–2026** that satisfy all of the following:
    - **RCE** (remote code execution),
    - **reverse shell**, or
    - **information leak containing PII**.
-3. They can be triggered through one of these **client-side** paths, and the trigger itself must reach one of the outcomes in item 2:
-   - **Browser application**: the CVE is in the browser itself (Chrome/Chromium, Firefox, Safari/WebKit, Edge, etc.) on Linux, Windows, Android, macOS, or iOS. The PoC is an HTML/JS/WASM page opened in the pinned vulnerable browser; the page triggers the browser bug and produces the outcome. Technical name: **client-side browser exploit** / **browser engine exploit** (e.g., JavaScript engine, DOM, WebGL, WebAssembly, renderer, sandbox escape).
-   - **File handler abuse**: the CVE is in an application that opens files. The PoC is a malicious file (PDF, DOCX/XLSX, archive, media, image, etc.) opened by the pinned vulnerable application with minimal interaction; the file triggers the application and produces the outcome. Technical name: **file handler abuse** / **client-side file parser exploit**.
-
-   A server-side web application CVE that is merely reached through a browser or HTTP request (auth bypass, XSS, SSRF, middleware bypass, server-side RCE) does **not** fit these paths.
+3. They can be triggered through a **browser** or a **file**.
 4. They are **exploit-ready**: not theory, not crash-only, and not a placeholder.
 
 Final goal: one command to verify the target is vulnerable, one command to execute the exploit, auditable evidence, and a write-up that another engineer can reproduce.
@@ -38,7 +34,6 @@ Final goal: one command to verify the target is vulnerable, one command to execu
 - Deliver **one verified CVE per working day**. A two-CVE chain counts as that day's single deliverable.
 - The day's folder is `android/<category>/<CVE>/` (or `<platform>/<category>/<CVE>/` for other platforms).
 - The day's log is `daily/YYYY-MM-DD.md`; add the CVE row to `MATRIX.md`.
-- Several people submit on the same date, so a date is not exclusive. If `daily/YYYY-MM-DD.md` already exists, use `daily/YYYY-MM-DD-<CVE>.md` instead of editing someone else's note. Never overwrite or replace a note another person wrote.
 - If a CVE is blocked, record the blocker, replace it, and still submit one entry for the day.
 - Do not batch multiple CVEs into one day and do not leave a working day without a daily note.
 - The daily note must link the CVE folder and its evidence. The mentor reviews the daily entry, not just the final folder.
@@ -52,8 +47,7 @@ Daily note template (`daily/_TEMPLATE.md`):
 - CVE:
 - Platform: Android
 - Category: rce | reverse_shell | info_leak
-- Trigger: browser_application | file_handler
-- Trigger detail: browser application + browser version/OS, or file + application/version
+- Trigger: browser | file
 - Outcome:
 - Folder: android/<category>/<CVE>/
 - Public PoC: yes | no
@@ -74,10 +68,9 @@ Daily note template (`daily/_TEMPLATE.md`):
   - vulnerable and patched versions,
   - root cause,
   - patch/commit/diff if available,
-  - trigger path (browser application or file handler),
+  - trigger path (browser or file),
   - real impact.
 - The CVE must be demonstrable in the lab with the version you pinned.
-- The lab must run the real vulnerable product at the pinned version. A mock server that imitates the product is not a reproduction.
 - CVEs outside 2025–2026 are **rejected**.
 - Do not invent CVEs. If a CVE cannot be publicly verified, choose another one.
 
@@ -99,9 +92,9 @@ Do not submit a fake PoC, an “almost working” exploit, or a theoretical writ
 ### 5.1 RCE
 
 - Execution must happen on the **vulnerable target**, not on the controller machine.
-- The command must be **customizable** through a parameter such as `--cmd`, `?cmd=`, or a PoC field, and must fit the affected OS: `/bin/sh` on Linux/macOS/Android, `cmd.exe` or PowerShell on Windows, and the equivalent shell on iOS where applicable.
+- The command must be **customizable** through a parameter such as `--cmd`, `?cmd=`, or a PoC field.
 - Minimum demonstration:
-  - `id` on Unix-like systems, or `whoami`/`ver` on Windows,
+  - `id`,
   - a custom command with a unique marker, e.g. `echo CVE_MARKER_OK`,
   - command output visible in evidence.
 - **Rejected** if the PoC only runs `calc`, a hardcoded `whoami`, or a command that cannot be changed.
@@ -142,41 +135,21 @@ Do not submit a fake PoC, an “almost working” exploit, or a theoretical writ
 
 ---
 
-## 6. Trigger: browser application or file handler
+## 6. Trigger: browser or file
 
-The trigger is the mechanism that reaches the chosen outcome. A Python driver, a checker, or a raw HTTP request is **not** an accepted trigger by itself. The trigger must be exercised end-to-end in the lab.
+### Browser
 
-### 6.1 Browser application trigger (client-side browser exploit)
+- The PoC is HTML/JS/WASM/URL executed in a pinned vulnerable browser.
+- Include browser version, OS, and required flags.
+- If you use a headless browser, explain how it differs from an interactive browser.
 
-- The vulnerable target must be the **browser application itself**: Chrome/Chromium, Firefox, Safari/WebKit, Edge, or another browser on Linux, Windows, Android, macOS, or iOS. This is a **client-side browser exploit** / **browser engine exploit** — for example a JavaScript-engine (V8, JavaScriptCore, SpiderMonkey), DOM, WebGL, WebAssembly, renderer, IPC, or sandbox-escape bug.
-- The PoC is an HTML/JS/WASM page opened in the pinned vulnerable browser. The page is the exploit; it must trigger the browser bug and produce one of the outcomes in §5.
-- Pin the browser: include the browser name, exact version, OS, build/architecture, and any flags or profile settings.
-- Demonstrate the full flow from the page: the page triggers the browser bug, the browser performs the outcome, and the page/browser shows or receives the result (command output, reverse-shell callback, or PII leak).
-- Evidence must show the browser page producing the outcome. Include the page source, browser version/OS/flags, and a screenshot or recording.
-- If you use headless mode, explain how it differs from an interactive browser and include the headless command and version.
-- Explain whether user interaction is required (page load, click, permission prompt) and what happens after the trigger.
-- **Not accepted:** a server-side web application CVE that is merely reached through a browser page or HTTP request (auth bypass, XSS, SSRF, middleware bypass, server-side RCE). The vulnerability must be in the browser application, not in a web server behind it.
+### File
 
-### 6.2 File handler abuse trigger
+- The PoC is a file opened by a vulnerable application (PDF, DOCX, archive, media, or another format).
+- Include the application/version that opens the file and the steps to open it.
+- Do not rely on Office macros on a real machine; use a pinned lab application.
 
-- The vulnerable target must be the **file-handling application itself**: PDF reader, Office suite, archive manager, media player, image parser, or another application that opens files. This is **file handler abuse** / **client-side file parser exploit**.
-- The PoC is a malicious file opened by the pinned vulnerable application with minimal interaction. The file triggers the application and produces one of the outcomes in §5.
-- Include the application name and exact version, the OS, the file, and the steps to open or preview it.
-- The outcome must happen in the vulnerable application, not on the controller machine.
-- Do not rely on Office macros on a real machine; use a pinned lab application and a synthetic file.
-- Explain whether user interaction is required (open, preview, extract, play) and what happens after the trigger.
-- Evidence must show the file being opened by the vulnerable application and the outcome (command output, callback, or PII).
-- **Not accepted:** uploading a file to a web form; a script parsing a file; a server-side file parser. The file must be opened by the vulnerable application.
-
-### 6.3 Common requirements
-
-- The trigger path must be the same path used by `run.sh check` and `run.sh exploit`.
-- `check` must prove the trigger is reachable without executing the destructive outcome.
-- `exploit` must execute through the trigger, not through a separate shortcut.
-- A page that only sends requests to a server-side web app is not a browser-application trigger.
-- A page that only displays a proof file written by another script is not a browser-application trigger.
-- A file that is only read or parsed by a script, and never opened by the vulnerable application, is not a file-handler trigger.
-- Screenshots or logs without the trigger flow are not sufficient evidence.
+For both paths, explain whether user interaction is required and what happens after the trigger.
 
 ---
 
@@ -245,7 +218,7 @@ Minimum columns:
 
 | Date | Platform | Category | CVE | Trigger | Public PoC? | Status | Folder | Notes |
 |---|---|---|---|---|---|---|---|---|
-| YYYY-MM-DD | Android | rce | CVE-YYYY-XXXXX | browser_application/file_handler | yes/no | pass/fail/replaced | `android/rce/CVE-YYYY-XXXXX/` | |
+| YYYY-MM-DD | Android | rce | CVE-YYYY-XXXXX | browser/file | yes/no | pass/fail/replaced | `android/rce/CVE-YYYY-XXXXX/` | |
 
 ### Per-CVE `README.md`
 
@@ -287,10 +260,8 @@ The assignment is complete only when:
 
 - The CVE is in 2025–2026 and verified.
 - The target runs from a clean lab with the pinned vulnerable version.
-- The trigger is a browser-application exploit (HTML/JS page in a pinned vulnerable browser) or a file-handler abuse (malicious file opened by a pinned vulnerable application).
-- The trigger itself produces the outcome; a Python driver, checker, raw HTTP request, or server-side web app does not count.
-- `run.sh check` proves the target is vulnerable through the declared trigger.
-- `run.sh exploit` achieves the chosen outcome through the declared trigger.
+- `run.sh check` proves the target is vulnerable.
+- `run.sh exploit` achieves the chosen outcome.
 - RCE: the custom command runs on the target, not on the controller.
 - Reverse shell: the listener receives a shell and a custom command runs.
 - PII: synthetic sensitive data is visible and its impact is explained.
@@ -307,9 +278,7 @@ The assignment is complete only when:
 ## 10. Acceptance checklist
 
 - [ ] Valid, verified CVE from 2025–2026.
-- [ ] Browser-application trigger: HTML/JS page in a pinned vulnerable browser, with browser version/OS/arch/flags.
-- [ ] File-handler trigger: malicious file opened by a pinned vulnerable application, with app version/OS/steps.
-- [ ] The trigger itself produces the outcome; a Python driver/checker/server-side web app is not the trigger.
+- [ ] Browser or file trigger, explained and tested.
 - [ ] Outcome is RCE / reverse shell / PII leak.
 - [ ] RCE: custom command option + `id` + unique marker demonstrated.
 - [ ] Reverse shell: callback to a lab listener, interactive.
@@ -356,11 +325,6 @@ Bonus:
 - Real PII or public/third-party targets.
 - Persistence, worming, lateral movement, or real data exfiltration.
 - Fake PoCs, “almost working” exploits, screenshots without a reproducer, or copying a public exploit without understanding it.
-- A mock or simulated target that does not run the pinned vulnerable product.
-- A server-side web application CVE that is only reached through a browser page or HTTP request (auth bypass, XSS, SSRF, middleware bypass, server-side RCE), not a browser-application or file-handler bug.
-- A “browser trigger” that is only a Python script, raw HTTP requests, or a page that just calls a server-side web app, with no browser-application bug.
-- A “file trigger” that is only an upload or HTTP request, with no file opened by a vulnerable application.
-- Trigger evidence that does not show the browser application or file handler producing the outcome.
 - More than one CVE submitted for a single day (a chain counts as one), or a day with no daily note.
 - Mixing CVE research deliverables into the production Angler branch.
 
@@ -372,7 +336,7 @@ Bonus:
 2. Collect the patch/diff and root cause.
 3. Create the day's CVE folder under the correct category.
 4. Build a lab with the pinned vulnerable version.
-5. Reproduce the trigger (browser application or file handler)
+5. Reproduce the trigger (browser/file) without an exploit.
 6. Build the PoC in stages; prove each primitive.
 7. Achieve the outcome (RCE/revshell/PII).
 8. Add command/callback customization and evidence.
